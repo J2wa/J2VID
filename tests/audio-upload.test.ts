@@ -154,3 +154,34 @@ test('file retries reuse completed parts only for the same File, provider and fa
     globalThis.fetch = originalFetch;
   }
 });
+
+test('server word-timing errors on part 21 recover without resending the 20 completed parts', async () => {
+  let calls = 0;
+  const source = audio(1260, 1000);
+  const result = await transcribeDecodedAudio(source, {subtitleProvider:'deepgram'}, (async (_url,init) => {
+    calls++;
+    const body = JSON.parse(String(init?.body));
+    assert.equal(body.subtitleProvider,'deepgram');
+    if (calls === 21) return Response.json({error:'Deepgram returned an invalid word range.',code:'SUBTITLE_TIMING_INVALID'},{status:500});
+    return Response.json({subtitles:[line()]});
+  }) as typeof fetch);
+  assert.equal(calls,23); // 20 completed + rejected part + 2 recovery pieces
+  assert.equal(result.subtitles.length,22);
+  assert.equal(result.subtitles[20].start_time,'00:20:01.000');
+  assert.equal(result.subtitles[21].start_time,'00:20:31.000');
+  assert.ok(result.warnings.some(w => w.includes('smaller chunks')));
+});
+test('persistent server timing errors are bounded and resume from the checkpoint', async () => {
+  const source = audio(120,1000), checkpoint = createAudioCheckpoint(source);
+  let calls = 0;
+  await assert.rejects(transcribeDecodedAudio(source,{subtitleProvider:'deepgram'},(async () => {
+    calls++;
+    return calls === 1 ? Response.json({subtitles:[line()]}) : Response.json({error:'Invalid word duration.',code:'SUBTITLE_TIMING_INVALID'},{status:500});
+  }) as typeof fetch,checkpoint), /Completed parts are kept/);
+  assert.equal(calls,4);
+  assert.equal(checkpoint.index,1);
+  assert.equal(checkpoint.subtitles.length,1);
+  const result = await transcribeDecodedAudio(source,{subtitleProvider:'deepgram'},(async () => Response.json({subtitles:[line()]})) as typeof fetch,checkpoint);
+  assert.equal(result.subtitles.length,4);
+  assert.equal(result.subtitles[1].start_time,'00:01:01.000');
+});

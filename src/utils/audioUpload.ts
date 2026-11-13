@@ -98,9 +98,10 @@ export async function transcribeDecodedAudio(audio: DecodedAudio, options: {
       continue;
     }
     const data = await response.json().catch(() => null);
-    if (!response.ok) throw new Error('Audio part ' + (index + 1) + ' failed after ' + index +
+    const providerTimingError = !response.ok && response.status >= 500 && data?.code === 'SUBTITLE_TIMING_INVALID';
+    if (!response.ok && !providerTimingError) throw new Error('Audio part ' + (index + 1) + ' failed after ' + index +
       ' completed parts. ' + (data?.error || (response.status === 413 ? 'The upload gateway rejected even a small audio part.' : 'Transcription failed. Please retry.')));
-    if (!Array.isArray(data?.subtitles)) throw new Error('Audio part ' + (index + 1) + ' returned no subtitle array.');
+    if (!providerTimingError && !Array.isArray(data?.subtitles)) throw new Error('Audio part ' + (index + 1) + ' returned no subtitle array.');
     const offset = range.start / audio.sampleRate;
     const length = (range.end - range.start) / audio.sampleRate;
     // Validate the whole response before adding anything, so a retry cannot duplicate
@@ -108,6 +109,7 @@ export async function transcribeDecodedAudio(audio: DecodedAudio, options: {
     const chunkSubtitles: SubtitleAnnotation[] = [];
     let clipped = false;
     try {
+      if (providerTimingError) throw new ChunkTimingError(data.error || 'The provider returned invalid word timing.');
       for (const [lineIndex, sub] of (data.subtitles as SubtitleAnnotation[]).entries()) {
         if (!sub || typeof sub.text !== 'string' || !sub.text.trim()) {
           throw new Error('Audio part ' + (index + 1) + ' returned an empty subtitle.');

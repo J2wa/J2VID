@@ -829,6 +829,7 @@ apiRouter.post(["/transcribe-audio", "/api/transcribe-audio"], async (req, res) 
     const quotaExhausted = isQuotaError(err);
     return res.status(err.status === 400 ? 400 : err.status === 503 ? 503 : quotaExhausted ? 429 : 500).json({
       error: err.message || "Failed to transcribe audio file.",
+      code: err.code === 'SUBTITLE_TIMING_INVALID' ? err.code : undefined,
       isQuotaExhausted: quotaExhausted,
       modelUsed: targetModel,
       suggestedFallback: deepgram ? undefined : targetModel === GEMINI_FALLBACK_MODEL_ID ? DEFAULT_MODEL_ID : GEMINI_FALLBACK_MODEL_ID

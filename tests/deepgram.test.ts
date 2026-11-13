@@ -71,3 +71,30 @@ test('transport sends binary audio with server key, bounded backup retries and n
     Object.assign(process.env, saved);
   }
 });
+
+test('point-timed words retain text within a timed phrase and produce a review warning', () => {
+  const result = deepgramToSubtitles(response([
+    word('Well', 0.1, 0.1, 'en'), word('hello', 0.1, 0.5, 'en'),
+    word('there.', 0.5, 0.5, 'en')
+  ]));
+  assert.equal(result.subtitles[0].text, 'Well hello there.');
+  assert.equal(result.subtitles[0].start_time, '00:00:00.100');
+  assert.equal(result.subtitles[0].end_time, '00:00:00.500');
+  assert.equal(result.groupedPointWords, true);
+});
+test('unusable word timing has a recovery code rather than invented durations or omitted words', () => {
+  for (const words of [
+    [word('Hello.', 1, 1, 'en')],
+    [word('Hello.', 1, 0.5, 'en')],
+    [word('Hello.', 1, 1.00001, 'en')],
+    [null],
+    [word('Hello.', NaN, 2, 'en')]
+  ]) {
+    const payload = {results:{channels:[{alternatives:[{words}]}]}};
+    assert.throws(() => deepgramToSubtitles(payload), (e: any) => e.code === 'SUBTITLE_TIMING_INVALID');
+  }
+});
+test('nested word timing never shortens the surrounding subtitle', () => {
+  const result = deepgramToSubtitles(response([word('Hello', 1, 3, 'en'),word('there.', 2, 2.5, 'en')]));
+  assert.equal(result.subtitles[0].end_time,'00:00:03.000');
+});

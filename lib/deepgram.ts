@@ -6,6 +6,10 @@ interface Word {
   language?: string; speaker?: number;
 }
 
+function timingError(message: string): Error {
+  return Object.assign(new Error(message), { code: 'SUBTITLE_TIMING_INVALID' });
+}
+
 function timestamp(seconds: number): string {
   const ms = Math.round(seconds * 1000);
   return [Math.floor(ms / 3600000), Math.floor(ms / 60000) % 60, Math.floor(ms / 1000) % 60]
@@ -19,19 +23,21 @@ export function deepgramToSubtitles(payload: any) {
   if (!Array.isArray(channels) || !channels.length) throw new Error('Deepgram returned no audio channels.');
   const subtitles: any[] = [];
   let unknownLanguage = false;
+  let groupedPointWords = false;
   channels.forEach((channel: any) => {
     const alternative = channel?.alternatives?.[0];
-    if (!alternative || !Array.isArray(alternative.words)) throw new Error('Deepgram returned invalid word timestamps.');
+    if (!alternative || !Array.isArray(alternative.words)) throw timingError('Deepgram returned invalid word timestamps.');
     if (!alternative.words.length && alternative.transcript?.trim()) {
-      throw new Error('Deepgram returned speech without word timestamps. Please retry.');
+      throw timingError('Deepgram returned speech without word timestamps. Please retry.');
     }
     const singleLanguage = alternative.languages?.length === 1 ? alternative.languages[0] : channel.detected_language;
     const groups = new Map<string, Word[]>();
     for (const word of alternative.words as Word[]) {
-      if (typeof word.word !== 'string' || !Number.isFinite(word.start) ||
-          !Number.isFinite(word.end) || word.start < 0 || word.end <= word.start) {
-        throw new Error('Deepgram returned an invalid word range.');
+      if (!word || typeof word.word !== 'string' || !word.word.trim() || !Number.isFinite(word.start) ||
+          !Number.isFinite(word.end) || word.start < 0 || word.end < word.start) {
+        throw timingError('Deepgram returned an invalid word range.');
       }
+      if (Math.round(word.end * 1000) === Math.round(word.start * 1000)) groupedPointWords = true;
       const speaker = String(word.speaker ?? 'unknown');
       const words = groups.get(speaker) || [];
       words.push({ ...word, language: word.language || singleLanguage });
@@ -42,8 +48,15 @@ export function deepgramToSubtitles(payload: any) {
       let currentKind = '';
       const flush = () => {
         if (!current.length) return;
-        subtitles.push({ start_time: timestamp(current[0].start),
-          end_time: timestamp(current.at(-1)!.end), type: 'Spoken words',
+        const start = Math.min(...current.map(w => w.start));
+        const end = Math.max(...current.map(w => w.end));
+        // Point timestamps can occur on fillers/punctuation. Keep their text inside
+        // a genuinely timed phrase; never invent a standalone duration or drop speech.
+        if (Math.round(end * 1000) <= Math.round(start * 1000)) {
+          throw timingError('Deepgram returned speech with no usable word duration.');
+        }
+        subtitles.push({ start_time: timestamp(start),
+          end_time: timestamp(end), type: 'Spoken words',
           text: currentKind === 'english' ? current.map(w => w.punctuated_word || w.word).join(' ')
             : currentKind === 'foreign' ? '[Speaking non-English]' : '[indistinct chatter]' });
         current = [];
@@ -56,13 +69,14 @@ export function deepgramToSubtitles(payload: any) {
             word.end - current[0].start > 6 || (kind === 'english' && textLength + word.word.length > 84))) flush();
         currentKind = kind;
         current.push(word);
-        if (kind === 'english' && /[.!?]$/.test(word.punctuated_word || '')) flush();
+        if (kind === 'english' && /[.!?]$/.test(word.punctuated_word || '') &&
+            current.some(w => Math.round(w.end * 1000) > Math.round(current[0].start * 1000))) flush();
       }
       flush();
     }
   });
   subtitles.sort((a, b) => a.start_time.localeCompare(b.start_time));
-  return { subtitles: normalizeSubtitles(subtitles), unknownLanguage };
+  return { subtitles: normalizeSubtitles(subtitles), unknownLanguage, groupedPointWords };
 }
 
 export async function transcribeDeepgram(audioData: unknown, audioMimeType?: string, autoFallback = true) {
@@ -86,5 +100,8 @@ export async function transcribeDeepgram(audioData: unknown, audioMimeType?: str
   }, autoFallback);
   const result = deepgramToSubtitles(payload);
   return { subtitles: result.subtitles, _provider: 'deepgram', _modelUsed: model,
-    _warnings: result.unknownLanguage ? ['Some speech lacked language tags and was labeled [indistinct chatter]. Review those ranges.'] : [] };
+    _warnings: [
+      ...(result.unknownLanguage ? ['Some speech lacked language tags and was labeled [indistinct chatter]. Review those ranges.'] : []),
+      ...(result.groupedPointWords ? ['Some words had zero-duration timestamps and were kept within timed phrases. Review subtitle timing.'] : [])
+    ] };
 }
