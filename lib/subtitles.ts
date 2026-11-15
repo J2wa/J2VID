@@ -40,6 +40,6 @@ export function normalizeSubtitles(value: unknown) {
       throw new Error('The audio provider returned an invalid subtitle range. Please retry.');
     }
     return { subtitle_id: index + 1, start_time: sub.start_time, end_time: sub.end_time,
-      type: sub.type, text: sub.text.trim().replace(/\[(?:non[- ]English speech|speaking (?:in )?(?:other|foreign) language|speaking non[- ]English)\]/gi, '[Speaking non-English]') };
+      type: sub.type, text: sub.text.trim().replace(/\[(?:non[- ]English speech|speaking (?:in )?(?:other|another|foreign) language|speaking non[- ]English)\]/gi, '[speaking in another language]') };
   });
 }

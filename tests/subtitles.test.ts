@@ -20,7 +20,7 @@ test('audio data URL is validated and MP3 MIME normalized', () => {
 test('silence stays empty; meaningful overlap is preserved; labels normalized', () => {
   assert.deepEqual(normalizeSubtitles([]), []);
   const result = normalizeSubtitles([subtitle, { ...subtitle, text: 'Hello.' }]);
-  assert.equal(result[0].text, '[Speaking non-English]');
+  assert.equal(result[0].text, '[speaking in another language]');
   assert.equal(result[1].subtitle_id, 2);
   assert.equal(result[1].start_time, subtitle.start_time);
 });

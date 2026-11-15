@@ -1,3 +1,4 @@
+import { SubtitleText } from './SubtitleText';
 import { PlayheadDurations } from './PlayheadDurations';
 import { ProcessingScreen } from './ProcessingScreen';
 import { audioTimestamp } from '../utils/audioUpload';
@@ -269,9 +270,7 @@ export const SubtitleList: React.FC<SubtitleListProps> = ({
 
                     <PlayheadDurations subtitleId={sub.subtitle_id} start={sub.start_time} end={sub.end_time} />
 
-                    <p className={`text-xs font-medium ${sub.type === 'Spoken words' ? 'text-zinc-100 font-sans' : 'text-amber-200/90 italic font-mono'}`}>
-                      {sub.text}
-                    </p>
+                    <SubtitleText text={sub.text} subtitleId={sub.subtitle_id} spoken={sub.type === 'Spoken words'}/>
                   </div>
                 </div>
 

@@ -16,6 +16,36 @@ function timestamp(seconds: number): string {
     .map(value => String(value).padStart(2, '0')).join(':') + '.' + String(ms % 1000).padStart(3, '0');
 }
 
+// Choose word boundaries across the entire continuous run so a short final tail
+// can be balanced with its predecessor. No word timings are stretched or invented.
+function segmentRun(words: Word[]): Word[][] {
+  const costs = Array(words.length + 1).fill(Infinity);
+  const next = Array(words.length).fill(-1);
+  costs[words.length] = 0;
+  for (let i = words.length - 1; i >= 0; i--) {
+    let end = words[i].end;
+    let characters = 0;
+    for (let j = i; j < words.length; j++) {
+      end = Math.max(end, words[j].end);
+      const duration = end - words[i].start;
+      characters += (words[j].punctuated_word || words[j].word).length + 1;
+      if (j > i && (duration > 5.001 || characters > 160)) break;
+      if (Math.round(end * 1000) <= Math.round(words[i].start * 1000)) continue;
+      const shortPenalty = Math.max(0, 3 - duration) * 3;
+      const punctuationBonus = duration >= 3 && /[.!?]$/.test(words[j].punctuated_word || '') ? 0.25 : 0;
+      const cost = 1 + Math.pow((duration - 4) / 2, 2) + shortPenalty - punctuationBonus + costs[j + 1];
+      if (cost < costs[i]) { costs[i] = cost; next[i] = j + 1; }
+    }
+  }
+  const segments: Word[][] = [];
+  for (let i = 0; i < words.length;) {
+    if (next[i] <= i) throw timingError('Deepgram returned speech with no usable word duration.');
+    segments.push(words.slice(i, next[i]));
+    i = next[i];
+  }
+  return segments;
+}
+
 // Word boundaries are kept, including overlaps between speakers. Only one provider
 // is called; a Deepgram selection never silently falls back to Gemini.
 export function deepgramToSubtitles(payload: any) {
@@ -31,48 +61,34 @@ export function deepgramToSubtitles(payload: any) {
       throw timingError('Deepgram returned speech without word timestamps. Please retry.');
     }
     const singleLanguage = alternative.languages?.length === 1 ? alternative.languages[0] : channel.detected_language;
-    const groups = new Map<string, Word[]>();
+    const words: Word[] = [];
     for (const word of alternative.words as Word[]) {
       if (!word || typeof word.word !== 'string' || !word.word.trim() || !Number.isFinite(word.start) ||
           !Number.isFinite(word.end) || word.start < 0 || word.end < word.start) {
         throw timingError('Deepgram returned an invalid word range.');
       }
       if (Math.round(word.end * 1000) === Math.round(word.start * 1000)) groupedPointWords = true;
-      const speaker = String(word.speaker ?? 'unknown');
-      const words = groups.get(speaker) || [];
       words.push({ ...word, language: word.language || singleLanguage });
-      groups.set(speaker, words);
     }
-    for (const words of groups.values()) {
-      let current: Word[] = [];
-      let currentKind = '';
-      const flush = () => {
-        if (!current.length) return;
-        const start = Math.min(...current.map(w => w.start));
-        const end = Math.max(...current.map(w => w.end));
-        // Point timestamps can occur on fillers/punctuation. Keep their text inside
-        // a genuinely timed phrase; never invent a standalone duration or drop speech.
-        if (Math.round(end * 1000) <= Math.round(start * 1000)) {
-          throw timingError('Deepgram returned speech with no usable word duration.');
-        }
-        subtitles.push({ start_time: timestamp(start),
-          end_time: timestamp(end), type: 'Spoken words',
-          text: currentKind === 'english' ? current.map(w => w.punctuated_word || w.word).join(' ')
-            : currentKind === 'foreign' ? '[Speaking non-English]' : '[indistinct chatter]' });
-        current = [];
-      };
-      for (const word of words.sort((a, b) => a.start - b.start)) {
-        const kind = !word.language ? 'unknown' : /^en(?:-|$)/i.test(word.language) ? 'english' : 'foreign';
-        if (kind === 'unknown') unknownLanguage = true;
-        const textLength = current.reduce((sum, w) => sum + (w.punctuated_word || w.word).length + 1, 0);
-        if (current.length && (kind !== currentKind || word.start - current.at(-1)!.end > 0.8 ||
-            word.end - current[0].start > 6 || (kind === 'english' && textLength + word.word.length > 84))) flush();
-        currentKind = kind;
-        current.push(word);
-        if (kind === 'english' && /[.!?]$/.test(word.punctuated_word || '') &&
-            current.some(w => Math.round(w.end * 1000) > Math.round(current[0].start * 1000))) flush();
-      }
-      flush();
+    const kind = (word: Word) => !word.language ? 'unknown' : /^en(?:-|$)/i.test(word.language) ? 'english' : 'foreign';
+    const runs: Word[][] = [];
+    for (const word of words.sort((a, b) => a.start - b.start)) {
+      if (kind(word) === 'unknown') unknownLanguage = true;
+      const current = runs.at(-1);
+      const previous = current?.at(-1);
+      if (!previous || previous.speaker !== word.speaker || kind(previous) !== kind(word) ||
+          word.start - Math.max(...current!.map(w => w.end)) > 0.8) runs.push([word]);
+      else current!.push(word);
+    }
+    for (const run of runs) for (const segment of segmentRun(run)) {
+      const currentKind = kind(segment[0]);
+      subtitles.push({
+        start_time: timestamp(segment[0].start),
+        end_time: timestamp(Math.max(...segment.map(w => w.end))),
+        type: 'Spoken words',
+        text: currentKind === 'english' ? segment.map(w => w.punctuated_word || w.word).join(' ')
+          : currentKind === 'foreign' ? '[speaking in another language]' : '[indistinct chatter]'
+      });
     }
   });
   subtitles.sort((a, b) => a.start_time.localeCompare(b.start_time));

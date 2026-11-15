@@ -127,13 +127,18 @@ export function formatBackgroundContext(globalContext: unknown, segmentContext?:
 
 export const SUBTITLE_GUIDELINES = `
 Transcribe spoken English verbatim, including English lyrics when singing is the focus.
-Do not translate or transcribe non-English portions: use [Speaking non-English] for each
+Do not translate or transcribe non-English portions: use [speaking in another language] for each
 such range, keeping neighboring English speech separate in mixed-language dialogue.
 Use [inaudible chatter], [indistinct chatter] or [indistinct muttering] only when appropriate.
 Censor profanity with asterisks. Include only significant story/context sounds, in square
 brackets, and relevant music; ignore incidental noise. Silence produces an empty array,
-never [no audio]. Align each range with actual audio; split long speech into readable
-subtitles around two to three lines. Preserve meaningful overlapping speech.
+never [no audio]. Align each range with actual audio. For continuous speech by the same
+speaker, aim for readable subtitle segments lasting around 3-5 seconds; combine short
+sentences instead of splitting at every punctuation mark. Prefer natural phrase boundaries
+and balance the final segments to avoid a needlessly short tail. Keep text to two or three
+readable lines. Shorter segments are appropriate at meaningful pauses, speaker or language
+changes, and clip endings. Never extend a timestamp into silence just to reach 3 seconds.
+Preserve meaningful overlapping speech.
 Use neutral speaker labels only where needed and audibly/visually supported.
 All timestamps must use HH:MM:SS.mmm, with end strictly after start. Never invent speech.
 `;

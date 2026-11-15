@@ -10,7 +10,7 @@ const response = (words: any[], languages?: string[]) =>
 test('English and non-English runs retain exact word boundaries without exposing foreign text', () => {
   const result = deepgramToSubtitles(response([word('Hello', 0.1, 0.4, 'en'), word('amigo', 0.4, 0.8, 'es'),
     word('hola', 0.8, 1.1, 'es'), word('Welcome.', 1.1, 1.8, 'en-US')]));
-  assert.deepEqual(result.subtitles.map(s => s.text), ['Hello', '[Speaking non-English]', 'Welcome.']);
+  assert.deepEqual(result.subtitles.map(s => s.text), ['Hello', '[speaking in another language]', 'Welcome.']);
   assert.equal(result.subtitles[1].start_time, '00:00:00.400');
   assert.equal(result.subtitles[1].end_time, '00:00:01.100');
   assert.doesNotMatch(JSON.stringify(result), /amigo|hola/);
@@ -97,4 +97,31 @@ test('unusable word timing has a recovery code rather than invented durations or
 test('nested word timing never shortens the surrounding subtitle', () => {
   const result = deepgramToSubtitles(response([word('Hello', 1, 3, 'en'),word('there.', 2, 2.5, 'en')]));
   assert.equal(result.subtitles[0].end_time,'00:00:03.000');
+});
+
+test('continuous speech uses balanced 3-5 second segments despite sentence punctuation', () => {
+  const words = Array.from({length:24}, (_,i)=>word('Word'+i+'.',i*.5,i*.5+.5,'en'));
+  const result = deepgramToSubtitles(response(words));
+  assert.equal(result.subtitles.length,3);
+  assert.equal(result.subtitles.map(s=>s.text).join(' '), words.map(w=>w.word).join(' '));
+  const seconds = (time: string) => time.split(':').map(Number).reduce((a,b)=>a*60+b,0);
+  assert.ok(result.subtitles.every(s=>seconds(s.end_time)-seconds(s.start_time)>=3 && seconds(s.end_time)-seconds(s.start_time)<=5));
+});
+test('pauses, speaker switches and foreign speech keep their actual boundaries', () => {
+  const result = deepgramToSubtitles(response([
+    word('Hello.',0,1,'en',0),word('Yes.',1,2,'en',1),
+    word('Again.',2,3,'en',0),word('hola',3,4,'es',0),
+    word('amigo',4,5,'es',0),word('Welcome.',5,6,'en',0),
+    word('Later.',8,9,'en',0)
+  ]));
+  assert.deepEqual(result.subtitles.map(s=>s.text),['Hello.','Yes.','Again.','[speaking in another language]','Welcome.','Later.']);
+  assert.equal(result.subtitles[3].start_time,'00:00:03.000');
+  assert.equal(result.subtitles[3].end_time,'00:00:05.000');
+});
+test('short final tails are balanced without extending audio timestamps', () => {
+ const result = deepgramToSubtitles(response(Array.from({length:13},(_,i)=>word('word',i*.5,i*.5+.5,'en'))));
+ assert.equal(result.subtitles.length,2);
+ assert.equal(result.subtitles[0].start_time,'00:00:00.000');
+ assert.equal(result.subtitles[1].end_time,'00:00:06.500');
+ assert.ok(result.subtitles[0].end_time >= '00:00:03.000');
 });
