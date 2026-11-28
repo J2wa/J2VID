@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="300 285 680 540" role="img" aria-label="Aces Intelligence">
+  <style>
+    .mark { fill: #0A3594; }
+    @media (prefers-color-scheme: dark) { .mark { fill: #FFFFFF; } }
+  </style>
+  <path class="mark" d="M342 783L797 327V706H863V452H940V783H720V517L528 706H672V783Z"/>
+  <rect class="mark" x="863" y="327" width="77" height="78"/>
+</svg>

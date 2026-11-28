@@ -24,7 +24,8 @@ import { UploadBentoPortal } from './components/UploadBentoPortal';
 import { ModelSelectorModal } from './components/ModelSelectorModal';
 import { DEFAULT_MODEL_ID, AVAILABLE_MODELS, resolveModelSelection, GEMINI_FALLBACK_MODEL_ID } from './data/models';
 import { formatSecondsToTimestamp, parseTimestampToSeconds } from './utils/timeUtils';
-import { MapPin, Clock, Sparkles, Edit3, Globe, Layers, AlertTriangle, Zap, ArrowRightLeft, ShieldCheck } from 'lucide-react';
+import { MapPin, Clock, Sparkles, Edit3, Globe, Layers, AlertTriangle, Zap, ArrowRightLeft, ShieldCheck, ArrowRight, AudioLines } from 'lucide-react';
+import { AcesLogo } from './components/AcesLogo';
 
 export default function App() {
   const [previewScene, setPreviewScene] = useState<SceneAnnotation | null>(null);
@@ -342,35 +343,100 @@ export default function App() {
         annotationResult={annotationResult} activeTab={activeTab} setActiveTab={setActiveTab}
         onResetVideo={handleReset} hasVideo={mode !== 'home'} selectedModel={selectedModel}
         onOpenModelSelector={() => setIsModelModalOpen(true)} />
-      <main className="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-8 space-y-6">
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-8 py-6 sm:py-10 space-y-6">
         {isAnalyzing ? <ProcessingScreen step={processingStep} scenes={configuredScenes} progress={batchProgress} readyScenes={annotationResult?.scenes} onOpenScene={setPreviewScene} /> : <>
-          {apiError && <div role="alert" className="border border-red-700 p-4">{apiError}</div>}
-          {mode === 'home' ? <section className="aces-start">
-            <div className="aces-home-icon"><Layers size={28} aria-hidden="true"/></div>
-            <h1>Video Annotation</h1>
-            <p>Create scene descriptions from snapshots or generate subtitles from audio.</p>
-            <div className="aces-actions">
-              <button className="aces-primary" onClick={() => { setMode('scenes'); setIsSetupModalOpen(true); }}><Layers size={20} aria-hidden="true"/> Generate scene descriptions</button>
-              <button className="aces-secondary" onClick={() => setMode('subtitles')}><Sparkles size={20} aria-hidden="true"/> Generate subtitles</button>
-            </div>
-            
-          </section> : mode === 'subtitles' ? subtitlePanel : <>
+          {apiError && <div role="alert" className="rounded-2xl border border-rose-500/40 bg-rose-500/10 px-5 py-4 text-sm font-medium text-rose-300">{apiError}</div>}
+          {mode === 'home' ? (
+            <section className="aces-start">
+              <div className="aces-hero-stage">
+                <div className="aces-hero-glow" aria-hidden="true" />
+                <AcesLogo size={220} label="Aces Intelligence" />
+              </div>
+              <p className="aces-eyebrow">ACES INTELLIGENCE · VIDEO STUDIO</p>
+              <h1>Video Annotation</h1>
+              <p className="aces-start-lead">
+                Create factual scene descriptions from ordered frame snapshots or generate precision-timed subtitles from audio.
+              </p>
+
+              <div className="aces-mode-grid">
+                <button
+                  type="button"
+                  className="aces-mode-card aces-mode-card-primary"
+                  onClick={() => { setMode('scenes'); setIsSetupModalOpen(true); }}
+                >
+                  <div className="space-y-5">
+                    <div className="aces-mode-card-top">
+                      <span className="aces-mode-icon"><Layers size={21} aria-hidden="true" /></span>
+                      <span className="aces-mode-tag">Snapshots</span>
+                    </div>
+                    <div className="aces-mode-body">
+                      <h2>Generate scene descriptions</h2>
+                      <p>Upload frame snapshots with optional Tagalog or English guidance to build detailed visual narratives in batches.</p>
+                    </div>
+                  </div>
+                  <span className="aces-mode-cta">
+                    <span>Start scene workflow</span>
+                    <ArrowRight size={16} aria-hidden="true" />
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  className="aces-mode-card"
+                  onClick={() => setMode('subtitles')}
+                >
+                  <div className="space-y-5">
+                    <div className="aces-mode-card-top">
+                      <span className="aces-mode-icon"><AudioLines size={21} aria-hidden="true" /></span>
+                      <span className="aces-mode-tag">Audio</span>
+                    </div>
+                    <div className="aces-mode-body">
+                      <h2>Generate subtitles</h2>
+                      <p>Transcribe single or multi-part audio clips into balanced, timestamped dialogue and sound cue entries.</p>
+                    </div>
+                  </div>
+                  <span className="aces-mode-cta">
+                    <span>Open subtitle studio</span>
+                    <ArrowRight size={16} aria-hidden="true" />
+                  </span>
+                </button>
+              </div>
+
+              <div className="aces-landing-meta" aria-label="Workspace capabilities">
+                <span><i className="aces-meta-dot" aria-hidden="true" />Batch snapshot pipeline</span>
+                <span><i className="aces-meta-dot" aria-hidden="true" />Tagalog &amp; English guidance</span>
+                <span><i className="aces-meta-dot" aria-hidden="true" />JSON · PDF · SRT · VTT export</span>
+              </div>
+            </section>
+          ) : mode === 'subtitles' ? subtitlePanel : <>
             <div className="aces-section-heading">
-              <div><h1 className="text-3xl font-bold">Scene descriptions</h1><p className="mt-2 text-sm">Snapshots are processed in batches of up to 5, one batch at a time.</p></div>
+              <div>
+                <p className="aces-eyebrow mb-1">SCENE WORKSPACE</p>
+                <h1>Scene descriptions</h1>
+                <p>Snapshots are processed in batches of up to 5, one batch at a time.</p>
+              </div>
               <button className="aces-primary" onClick={() => setIsSetupModalOpen(true)}>{annotationResult ? 'Edit uploads' : 'Upload snapshots'}</button>
             </div>
             <ResultTransfer kind="scenes" result={annotationResult} disabled={isAnalyzing} onImport={importResults}/>
             {annotationResult && <>
-              <details className="border p-4"><summary className="cursor-pointer">Preview snapshots & validation</summary><div className="mt-4 grid gap-4 md:grid-cols-2"><SnapshotViewer scenes={annotationResult.scenes} activeSceneIndex={activeSceneIndex} onSelectScene={setActiveSceneIndex} annotationResult={annotationResult}/><ValidationReport annotationResult={annotationResult}/></div></details>
+              <details className="aces-details-panel"><summary>Preview snapshots &amp; validation</summary><div className="mt-4 grid gap-4 md:grid-cols-2"><SnapshotViewer scenes={annotationResult.scenes} activeSceneIndex={activeSceneIndex} onSelectScene={setActiveSceneIndex} annotationResult={annotationResult}/><ValidationReport annotationResult={annotationResult}/></div></details>
               <SceneList scenes={annotationResult.scenes} currentTime={currentTime} onJumpToTime={handleJumpToTime}
                 onEditScene={scene => { setEditingScene(scene); setIsEditorOpen(true); }} onAddScene={() => setIsSetupModalOpen(true)} onDeleteScene={handleDeleteScene} onReviseScene={handleReviseScene}/>
               {!!annotationResult.subtitles?.length && subtitlePanel}
-              <details className="border p-4"><summary className="cursor-pointer">View JSON</summary><JsonInspector annotationResult={annotationResult}/></details>
+              <details className="aces-details-panel"><summary>View JSON</summary><div className="mt-4"><JsonInspector annotationResult={annotationResult}/></div></details>
             </>}
           </>}
         </>}
       </main>
-      <footer className="aces-footer"><a href="https://acesintelligence.xyz">ACES INTELLIGENCE</a><span>Video annotation workspace</span></footer>
+      <footer className="aces-footer">
+        <div className="aces-footer-inner">
+          <a href="https://acesintelligence.xyz" className="aces-footer-brand">
+            <AcesLogo size={26} wordmark="hide" track="off" animate="none" label="Aces Intelligence" />
+            <span>ACES INTELLIGENCE</span>
+          </a>
+          <span>Video annotation workspace</span>
+        </div>
+      </footer>
 
       {previewScene && <SceneDescriptionDialog scene={previewScene} scenes={annotationResult?.scenes || []} onSelectScene={setPreviewScene} isProcessing={isAnalyzing} onClose={() => setPreviewScene(null)} />}
 

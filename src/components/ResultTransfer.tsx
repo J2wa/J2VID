@@ -34,20 +34,20 @@ export function ResultTransfer({ kind, result, disabled = false, onImport }: {
     } catch (e) { setError(e instanceof Error ? e.message : 'Export failed.'); }
     finally { setBusy(''); }
   };
-  return <section className="border border-zinc-700 rounded-xl p-4 space-y-3" aria-label={kind + ' import and export'}>
+  return <section className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 shadow-sm space-y-3" aria-label={kind + ' import and export'}>
     <div className="flex flex-wrap items-center gap-3">
-      <span className="font-semibold">{kind === 'scenes' ? 'Scene results' : 'Subtitle results'}</span>
+      <span className="font-bold text-sm tracking-tight">{kind === 'scenes' ? 'Scene results' : 'Subtitle results'}</span>
       <input ref={input} type="file" accept=".json,.pdf,application/json,application/pdf" hidden onChange={e => void load(e.target.files?.[0])}/>
       <button className="aces-nav-button" disabled={locked} onClick={() => input.current?.click()}>Import JSON / PDF</button>
       <button className="aces-nav-button" disabled={locked || !count} onClick={() => void save('json')}>Export JSON</button>
       <button className="aces-nav-button" disabled={locked || !count} onClick={() => void save('pdf')}>Export PDF</button>
     </div>
-    <p className="text-xs">Import ACES Video JSON or PDF exports, up to 50 MB. PDFs retain editable result data; other PDF layouts and scans are not supported. Original video/audio is not included.</p>
-    {pending && <div className="border border-blue-500 rounded-lg p-3 space-y-2">
-      <p>Ready to import {pending.result[kind].length} {kind}. {count ? 'This replaces the ' + count + ' current ' + kind + '.' : 'This loads results into this workspace.'} Other result types are kept.</p>
+    <p className="text-xs text-zinc-400 leading-relaxed">Import ACES Video JSON or PDF exports, up to 50 MB. PDFs retain editable result data; other PDF layouts and scans are not supported. Original video/audio is not included.</p>
+    {pending && <div className="border border-blue-500/40 bg-blue-50/50 rounded-xl p-4 space-y-3">
+      <p className="text-sm">Ready to import {pending.result[kind].length} {kind}. {count ? 'This replaces the ' + count + ' current ' + kind + '.' : 'This loads results into this workspace.'} Other result types are kept.</p>
       <div className="flex gap-3"><button className="aces-primary" disabled={locked} onClick={() => { onImport(pending); setMessage('Imported ' + pending.result[kind].length + ' ' + kind + '.'); setPending(null); }}>Import results</button><button className="aces-nav-button" disabled={locked} onClick={() => setPending(null)}>Cancel</button></div>
     </div>}
-    <p role="status" aria-live="polite" className="text-sm">{busy || message}</p>
-    {error && <p role="alert" className="text-sm text-red-500">{error}</p>}
+    {Boolean(busy || message) && <p role="status" aria-live="polite" className="text-sm text-zinc-300">{busy || message}</p>}
+    {error && <p role="alert" className="text-sm text-rose-400 font-medium">{error}</p>}
   </section>;
 }

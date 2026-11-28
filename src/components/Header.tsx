@@ -1,5 +1,5 @@
 import React from 'react';
-import { Video, Sparkles, Download, FileText, Code2, RefreshCw, Layers, Cpu, ChevronDown } from 'lucide-react';
+import { ArrowLeft, Download, FileText, Code2, ChevronDown } from 'lucide-react';
 import { VideoAnnotationResult } from '../types';
 import { downloadFile, generateSrtContent, generateVttContent } from '../utils/exportUtils';
 import { AVAILABLE_MODELS } from '../data/models';
@@ -19,17 +19,13 @@ interface HeaderProps {
 
 export const Header: React.FC<HeaderProps> = ({
   currentTitle,
-  onRunAgentAnalysis,
   isAnalyzing,
   annotationResult,
-  activeTab,
-  setActiveTab,
   onResetVideo,
   hasVideo,
   selectedModel = 'gemini-3.8-flash',
-  onOpenModelSelector
 }) => {
-  const activeModelObj = AVAILABLE_MODELS.find(m => m.id === selectedModel) || AVAILABLE_MODELS[0];
+  void AVAILABLE_MODELS.find(m => m.id === selectedModel);
   const handleDownloadJson = () => {
     if (!annotationResult) return;
     const jsonStr = JSON.stringify(annotationResult, null, 2);
@@ -49,15 +45,51 @@ export const Header: React.FC<HeaderProps> = ({
   };
 
   if (!hasVideo) return null;
-  return <header className="aces-header">
 
-    {hasVideo && <nav className="flex flex-wrap gap-3 items-center" aria-label="Workspace">
-      {hasVideo && <button className="aces-nav-button" disabled={isAnalyzing} onClick={onResetVideo}>Home</button>}
-      {annotationResult && !isAnalyzing && <details className="relative"><summary className="aces-nav-button cursor-pointer">Export</summary><div className="aces-export">
-        <button onClick={handleDownloadJson}>Download JSON</button>
-        {!!annotationResult.subtitles?.length && <><button onClick={handleDownloadSrt}>Download SRT</button><button onClick={handleDownloadVtt}>Download VTT</button></>}
-      </div></details>}
-    </nav>}
-  </header>;
+  return (
+    <header className="aces-header">
+      <div className="aces-header-inner">
+        <div className="aces-header-breadcrumb">
+          <button className="aces-nav-button" disabled={isAnalyzing} onClick={onResetVideo}>
+            <ArrowLeft size={15} aria-hidden="true" />
+            <span>Home</span>
+          </button>
+          <span className="aces-header-divider" aria-hidden="true" />
+          <span className="aces-header-mode">{currentTitle}</span>
+        </div>
+
+        <nav className="flex flex-wrap gap-3 items-center" aria-label="Workspace">
+          {annotationResult && !isAnalyzing && (
+            <details className="relative">
+              <summary className="aces-nav-button cursor-pointer">
+                <Download size={14} aria-hidden="true" />
+                <span>Export</span>
+                <ChevronDown size={14} aria-hidden="true" />
+              </summary>
+              <div className="aces-export">
+                <button onClick={handleDownloadJson}>
+                  <Code2 size={14} aria-hidden="true" />
+                  <span>Download JSON</span>
+                </button>
+                {!!annotationResult.subtitles?.length && (
+                  <>
+                    <button onClick={handleDownloadSrt}>
+                      <FileText size={14} aria-hidden="true" />
+                      <span>Download SRT</span>
+                    </button>
+                    <button onClick={handleDownloadVtt}>
+                      <FileText size={14} aria-hidden="true" />
+                      <span>Download VTT</span>
+                    </button>
+                  </>
+                )}
+              </div>
+            </details>
+          )}
+        </nav>
+      </div>
+    </header>
+  );
 };
+
 

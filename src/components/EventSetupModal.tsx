@@ -252,13 +252,13 @@ export const EventSetupModal: React.FC<EventSetupModalProps> = ({
     onClose();
   };
 
-  return <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
-    <section role="dialog" aria-modal="true" aria-labelledby="upload-title" className="aces-upload-dialog rounded-3xl shadow-2xl bg-zinc-900 border border-zinc-700 w-full max-w-3xl max-h-[90vh] overflow-y-auto p-5 sm:p-8">
-      <div className="relative flex justify-center text-center items-center gap-4 mb-6 pr-10 pl-10"><h2 id="upload-title" className="text-2xl font-bold">Upload scene snapshots</h2><button className="absolute right-0 aces-nav-button" aria-label="Close uploads" disabled={isPreparing} onClick={onClose}><X/></button></div>
+  return <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <section role="dialog" aria-modal="true" aria-labelledby="upload-title" className="aces-upload-dialog rounded-3xl shadow-2xl bg-zinc-900 border border-zinc-800 w-full max-w-3xl max-h-[90vh] overflow-y-auto p-5 sm:p-8">
+      <div className="relative flex justify-center text-center items-center gap-4 mb-6 pr-10 pl-10"><h2 id="upload-title" className="text-2xl font-extrabold tracking-tight">Upload scene snapshots</h2><button className="absolute right-0 aces-nav-button" aria-label="Close uploads" disabled={isPreparing} onClick={onClose}><X size={16}/></button></div>
       {isPreparing ? <ProcessingScreen step={prepareStep} scenes={scenes}/> : <form onSubmit={handleSubmit} className="space-y-6">
         <div className="aces-upload-actions">
-          <div><strong>{readyScenes.length ? `${readyScenes.length} scenes ready` : 'Upload your snapshots'}</strong><p className="text-xs text-zinc-400 mt-1">Review your images, then start processing.</p></div>
-          <button className="aces-primary" type="submit" disabled={!canProcess}><Play size={17} aria-hidden="true"/> Start processing</button>
+          <div><strong className="text-sm font-bold">{readyScenes.length ? `${readyScenes.length} scenes ready` : 'Upload your snapshots'}</strong><p className="text-xs text-zinc-400 mt-1">Review your images, then start processing.</p></div>
+          <button className="aces-primary" type="submit" disabled={!canProcess}><Play size={16} aria-hidden="true"/> Start processing</button>
         </div>
         {readyScenes.length > 0 && <div className="aces-upload-gallery" aria-label="Uploaded scene thumbnails">
           {scenes.map((scene, index) => {
@@ -271,19 +271,19 @@ export const EventSetupModal: React.FC<EventSetupModalProps> = ({
             </figure>;
           })}
         </div>}
-        <label className="block text-sm font-semibold">Background or location <span className="font-normal">(optional)</span><input autoFocus value={globalBackground} onChange={e => setGlobalBackground(e.target.value)} placeholder="Where does the video take place?" className="mt-2 w-full border border-zinc-700 p-3"/></label>
-        <label className="block rounded-2xl border border-dashed border-blue-300 bg-blue-50/50 p-6 text-center text-sm font-semibold">{readyScenes.length ? 'Replace snapshots' : 'Choose snapshots'}<input type="file" accept="image/*" multiple onChange={e => handleMassImageUpload(e.target.files)} className="block mx-auto mt-4 max-w-full"/></label>
-        <p className="text-sm text-center text-zinc-400">Processing starts only when you select Start processing. Images are processed in batches of up to 5.</p>
-        {uploadNotice && <p role="status" className="text-sm">{uploadNotice}</p>}
-        <details><summary className="cursor-pointer text-sm font-semibold">Review scenes & add optional guidance</summary><div className="space-y-4 mt-4">{scenes.map((scene,index) => <div key={scene.id} className="border border-zinc-700 p-4 space-y-3">
-          <div className="flex justify-between"><strong>Scene {index + 1}</strong><button type="button" onClick={() => handleRemoveScene(scene.id)} disabled={scenes.length <= 1}>Remove</button></div>
-          {scene.start_image && <img src={scene.start_image} alt={`Scene ${index + 1} snapshot`} className="h-24 object-contain mx-auto"/>}
-          <label className="block text-sm">Snapshot<input className="block mt-2 max-w-full" type="file" accept="image/*" onChange={e => { if(e.target.files?.[0]) handleSingleImageFile(scene.id,e.target.files[0]); }}/></label>
-          <label className="block text-sm">Scene background<input className="block w-full border border-zinc-700 p-2 mt-2" value={scene.initial_background || ''} onChange={e => handleUpdateScene(scene.id,{initial_background:e.target.value})}/></label>
-          <label className="block text-sm">Guidance (Tagalog or English)<textarea className="block w-full border border-zinc-700 p-2 mt-2" rows={2} value={scene.raw_description} onChange={e => handleUpdateScene(scene.id,{raw_description:e.target.value})}/></label>
+        <label className="block text-sm font-semibold">Background or location <span className="font-normal text-zinc-400">(optional)</span><input autoFocus value={globalBackground} onChange={e => setGlobalBackground(e.target.value)} placeholder="Where does the video take place?" className="mt-2 w-full border border-zinc-700 p-3"/></label>
+        <label className="block rounded-2xl border border-dashed border-blue-400/50 bg-blue-50/50 p-6 text-center text-sm font-semibold cursor-pointer transition-colors hover:border-blue-400">{readyScenes.length ? 'Replace snapshots' : 'Choose snapshots'}<input type="file" accept="image/*" multiple onChange={e => handleMassImageUpload(e.target.files)} className="block mx-auto mt-4 max-w-full"/></label>
+        <p className="text-xs text-center text-zinc-400">Processing starts only when you select Start processing. Images are processed in batches of up to 5.</p>
+        {uploadNotice && <p role="status" className="text-sm font-medium text-blue-400 text-center">{uploadNotice}</p>}
+        <details className="aces-details-panel"><summary>Review scenes &amp; add optional guidance</summary><div className="space-y-4 mt-4">{scenes.map((scene,index) => <div key={scene.id} className="rounded-xl border border-zinc-800 p-4 space-y-3">
+          <div className="flex justify-between items-center"><strong className="text-sm">Scene {index + 1}</strong><button type="button" className="aces-nav-button text-xs" onClick={() => handleRemoveScene(scene.id)} disabled={scenes.length <= 1}>Remove</button></div>
+          {scene.start_image && <img src={scene.start_image} alt={`Scene ${index + 1} snapshot`} className="h-24 object-contain mx-auto rounded-lg"/>}
+          <label className="block text-sm font-medium">Snapshot<input className="block mt-2 max-w-full" type="file" accept="image/*" onChange={e => { if(e.target.files?.[0]) handleSingleImageFile(scene.id,e.target.files[0]); }}/></label>
+          <label className="block text-sm font-medium">Scene background<input className="block w-full border border-zinc-700 p-2.5 mt-2 text-sm" value={scene.initial_background || ''} onChange={e => handleUpdateScene(scene.id,{initial_background:e.target.value})}/></label>
+          <label className="block text-sm font-medium">Guidance (Tagalog or English)<textarea className="block w-full border border-zinc-700 p-2.5 mt-2 text-sm" rows={2} value={scene.raw_description} onChange={e => handleUpdateScene(scene.id,{raw_description:e.target.value})}/></label>
         </div>)}<button className="aces-nav-button" type="button" onClick={handleAddScene}>+ Add scene</button></div></details>
-        <details><summary className="cursor-pointer text-sm font-semibold">Include audio for subtitles (optional)</summary><div className="mt-4 space-y-3"><SubtitleProviderSelector value={subtitleProvider} onChange={onSubtitleProviderChange}/><input aria-label="Audio for subtitles" type="file" accept="audio/*" onChange={e => {if(e.target.files?.[0])handleAudioUpload(e.target.files[0]);}}/>{audioFileName && <p>{audioFileName}</p>}</div></details>
-        <div className="flex justify-center gap-4 border-t border-zinc-700 pt-5"><button className="aces-secondary" type="button" onClick={onClose}>Cancel</button></div>
+        <details className="aces-details-panel"><summary>Include audio for subtitles (optional)</summary><div className="mt-4 space-y-3"><SubtitleProviderSelector value={subtitleProvider} onChange={onSubtitleProviderChange}/><input aria-label="Audio for subtitles" type="file" accept="audio/*" onChange={e => {if(e.target.files?.[0])handleAudioUpload(e.target.files[0]);}}/>{audioFileName && <p className="text-xs text-zinc-400">{audioFileName}</p>}</div></details>
+        <div className="flex justify-center gap-4 border-t border-zinc-800 pt-5"><button className="aces-secondary" type="button" onClick={onClose}>Cancel</button></div>
       </form>}
     </section>
   </div>;
